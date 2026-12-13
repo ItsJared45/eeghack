@@ -22,7 +22,7 @@ export default function Login() {
     <div className="grid min-h-screen place-items-center p-5">
       <form className="flex w-full max-w-md flex-col gap-3 rounded-3xl border border-[#211C1B]/15 bg-white/60 p-8"
         onSubmit={e => { e.preventDefault(); submit(); }}>
-        <p className="eyebrow">Cultura</p>
+        <p className="eyebrow">Collections.</p>
         <h1 className="font-display mb-4 text-5xl">{isNew ? "Create account" : "Welcome back"}</h1>
         <input className="field" placeholder="Email" type="email" required value={email} onChange={e => setEmail(e.target.value)} />
         {isNew && <input className="field" placeholder="Username" required value={username} onChange={e => setUsername(e.target.value)} />}
