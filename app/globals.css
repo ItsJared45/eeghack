@@ -1,26 +1,16 @@
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap");
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@layer base {
+  :root { color-scheme: light; }
+  body { font-family: "DM Sans", sans-serif; background: #f1efe8; color: #211c1b; }
+  button { cursor: pointer; }
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  .font-display { font-family: "DM Serif Display", serif; }
+  .eyebrow { @apply text-xs font-semibold uppercase tracking-[0.2em] text-[#5D3A70]; }
+  .field { @apply min-w-0 rounded-full border border-[#211C1B]/20 bg-white/50 px-5 py-2.5 text-sm outline-none focus:border-[#5D3A70]; }
+  .btn { @apply shrink-0 rounded-full bg-[#211C1B] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#5D3A70]; }
+  .page { @apply mx-auto w-full max-w-[1440px] px-5 py-12 sm:px-8 lg:px-12; }
 }

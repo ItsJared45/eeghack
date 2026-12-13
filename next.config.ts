@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
+  devIndicators: false,
   experimental: {
     agentFeedback: true,
   },
@@ -16,5 +17,4 @@ const nextConfig: NextConfig = {
     },
   },
 };
-
 export default nextConfig;

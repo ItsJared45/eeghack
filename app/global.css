@@ -1,0 +1,16 @@
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap");
+@import "tailwindcss";
+
+@layer base {
+  :root { color-scheme: light; }
+  body { font-family: "DM Sans", sans-serif; background: #f1efe8; color: #211c1b; }
+  button { cursor: pointer; }
+}
+
+@layer components {
+  .font-display { font-family: "DM Serif Display", serif; }
+  .eyebrow { @apply text-xs font-semibold uppercase tracking-[0.2em] text-[#5D3A70]; }
+  .field { @apply min-w-0 rounded-full border border-[#211C1B]/20 bg-white/50 px-5 py-2.5 text-sm outline-none focus:border-[#5D3A70]; }
+  .btn { @apply shrink-0 rounded-full bg-[#211C1B] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#5D3A70]; }
+  .page { @apply mx-auto w-full max-w-[1440px] px-5 py-12 sm:px-8 lg:px-12; }
+}

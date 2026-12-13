@@ -1,62 +1,63 @@
-// Every database call lives here. React can't talk to the database directly,
-// so each of these should fetch() a Netlify Function, and the function runs the SQL.
+import { supabase } from "./supabaseClient";
 import type { User, Post, Collection, Comment } from "./types";
 
-async function auth(action: string, username: string, password: string): Promise<User> {
-  const res = await fetch(`/api/auth/${action}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ username, password }),
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message);
+// Returns the data, or throws if Supabase sent back an error
+function check<T>({ data, error }: { data: T; error: { message: string } | null }): T {
+  if (error) throw new Error(error.message);
   return data;
 }
 
-export const login = (u: string, p: string) => auth("login", u, p);
-export const signup = (u: string, p: string) => auth("signup", u, p);
-
-export async function getMe(): Promise<User | null> {
-  const res = await fetch("/api/auth/me");
-  return res.ok ? res.json() : null;
+export async function login(email: string, password: string) {
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) throw new Error(error.message);
 }
 
-export async function getFeed(): Promise<Post[]> {
-  // This one is wired to netlify/functions/feed.mts as an example
-  const res = await fetch("/api/feed");
-  if (!res.ok) throw new Error("Could not load feed");
-  return res.json();
+export async function signup(email: string, password: string, username: string) {
+  const data = check(await supabase.auth.signUp({ email, password, options: { data: { username } } }));
+  if (!data.session) throw new Error("Check your email to confirm, then log in.");
 }
 
-export async function addComment(postId: string, text: string): Promise<Comment> {
-  // TODO: POST /api/comments -> INSERT INTO comments
-  return { id: crypto.randomUUID(), username: "me", text };
+export const logout = () => supabase.auth.signOut();
+
+// Each of these calls a database function from supabase/setup.sql
+async function call<T>(name: string, args?: Record<string, unknown>): Promise<T> {
+  return check(await supabase.rpc(name, args)) as T;
 }
 
-export async function getCollections(): Promise<Collection[]> {
-  // TODO: GET /api/collections -> SELECT my collections and their items
-  return [{ id: "1", name: "Books I've read", items: [] }];
+export const getProfile = (_id: string) => call<User>("get_me");
+export const getFeed = () => call<Post[]>("get_feed");
+export const getCollections = () => call<Collection[]>("get_collections");
+export const createCollection = (name: string) => call<Collection>("create_collection", { p_name: name });
+
+export const addItem = (collectionId: string, title: string, review: string, rating: number, cover: string | null = null) =>
+  call<Collection["items"][number]>("add_item", {
+    p_collection: Number(collectionId), p_title: title, p_review: review, p_type: "other", p_rating: rating, p_cover: cover,
+  });
+
+// Uploads a picture and returns its public address
+export async function uploadCover(file: File): Promise<string> {
+  if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type))
+    throw new Error("Choose a JPG, PNG, WebP or GIF image");
+  if (file.size > 5 * 1024 * 1024) throw new Error("The image must be under 5 MB");
+  const { data } = await supabase.auth.getSession();
+  if (!data.session) throw new Error("Not logged in");
+  const ext = file.type.split("/")[1];
+  const path = `${data.session.user.id}/${crypto.randomUUID()}.${ext}`;
+  const { error } = await supabase.storage.from("covers").upload(path, file, { contentType: file.type });
+  if (error) throw new Error(error.message);
+  return supabase.storage.from("covers").getPublicUrl(path).data.publicUrl;
 }
 
-export async function createCollection(name: string): Promise<Collection> {
-  // TODO: POST /api/collections -> INSERT INTO collections
-  return { id: crypto.randomUUID(), name, items: [] };
+export function addComment(postId: string, text: string) {
+  const [collection, item] = postId.split("-").map(Number);
+  return call<Comment>("add_comment", { p_collection: collection, p_item: item, p_text: text });
 }
 
-export async function addItem(collectionId: string, title: string, review: string) {
-  // TODO: POST /api/items -> INSERT INTO items (this is what shows up in friends' feeds)
-  return { id: crypto.randomUUID(), title, review };
-}
+export const getFriends = () => call<{ friends: User[]; requests: User[] }>("get_friends");
+export const sendRequest = (username: string) => call<void>("send_request", { p_username: username });
+export const acceptRequest = (userId: string) => call<void>("accept_request", { p_user: Number(userId) });
 
-export async function getFriends(): Promise<{ friends: User[]; requests: User[] }> {
-  // TODO: GET /api/friends -> SELECT friends and pending requests
-  return { friends: [], requests: [{ id: "2", username: "sam" }] };
-}
-
-export async function sendRequest(username: string) {
-  // TODO: POST /api/friend-requests -> INSERT INTO friend_requests
-}
-
-export async function acceptRequest(userId: string) {
-  // TODO: POST /api/friend-requests/accept -> INSERT into friendships (both directions), DELETE the request
-}
+export const deleteItem = (collectionId: string, itemId: string) =>
+  call<void>("delete_item", { p_collection: Number(collectionId), p_item: Number(itemId) });
+export const deleteCollection = (collectionId: string) =>
+  call<void>("delete_collection", { p_collection: Number(collectionId) });
