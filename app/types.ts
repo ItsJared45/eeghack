@@ -1,5 +1,7 @@
 export type User = { id: string; username: string };
 
+export type Notice = { id: string; text: string; createdAt: string; read: boolean };
+
 export type Comment = { id: string; username: string; text: string };
 
 export type Collection = { id: string; name: string; items: Item[] };

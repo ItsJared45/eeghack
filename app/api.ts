@@ -1,5 +1,5 @@
 import { supabase } from "./supabaseClient";
-import type { User, Post, Collection, Comment } from "./types";
+import type { User, Post, Collection, Comment, Notice } from "./types";
 
 // Returns the data, or throws if Supabase sent back an error
 function check<T>({ data, error }: { data: T; error: { message: string } | null }): T {
@@ -61,3 +61,6 @@ export const deleteItem = (collectionId: string, itemId: string) =>
   call<void>("delete_item", { p_collection: Number(collectionId), p_item: Number(itemId) });
 export const deleteCollection = (collectionId: string) =>
   call<void>("delete_collection", { p_collection: Number(collectionId) });
+
+export const getNotifications = () => call<Notice[]>("get_notifications");
+export const markNotificationsRead = () => call<void>("mark_notifications_read");
